@@ -7,13 +7,36 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      /* พื้นหลังสีเงินเมทัลลิกเงาๆ + ลายเส้นโลหะปัดเงา (Brushed Silver Metallic) */
+      background-color: #d8dce3;
+      background-image: 
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.18) 0px,
+          rgba(255, 255, 255, 0.18) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        linear-gradient(
+          135deg,
+          #cfd5de 0%,
+          #f4f6f9 22%,
+          #bcc4d0 45%,
+          #eef1f5 68%,
+          #c4cbd6 85%,
+          #e8ecf2 100%
+        );
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
   </style>
 </head>
 <body class="text-gray-800">
 
   <!-- แถบสถานะบนสุด (สำหรับเข้าโหมด Admin) -->
-  <div class="bg-indigo-950 text-indigo-100 text-xs py-1.5 px-4">
+  <div class="bg-indigo-950 text-indigo-100 text-xs py-1.5 px-4 shadow-sm">
     <div class="max-w-5xl mx-auto flex justify-between items-center">
       <span>ระบบแจ้งของหายและเก็บได้ภายในองค์กร</span>
       <div id="adminControls">
@@ -25,7 +48,7 @@
   </div>
 
   <!-- ส่วนหัวเว็บ + ป้ายประกาศจุดบริการ + ปุ่มหลัก 2 ปุ่ม -->
-  <header class="bg-white shadow-sm sticky top-0 z-10">
+  <header class="bg-white/95 backdrop-blur-sm shadow-md sticky top-0 z-10 border-b border-gray-200/80">
     <div class="max-w-5xl mx-auto px-4 py-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
@@ -44,7 +67,7 @@
       </div>
 
       <!-- ป้ายประกาศตำแหน่งจุดบริการ -->
-      <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl flex items-start gap-3">
+      <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl flex items-start gap-3 shadow-xs">
         <span class="text-xl mt-0.5">📍</span>
         <p class="text-sm text-amber-950 leading-relaxed">
           <strong>จุดบริการกลาง:</strong> Lost & Found Center ตั้งอยู่ที่ <strong>ตึก CBV-ชั้น 2 Office TME-MTP1</strong> หากของหายและมีผู้พบเจอแล้ว ขอให้ท่านนำของมาไว้ที่จุดบริการนี้ และเจ้าของสามารถมารับได้ที่จุดนี้เช่นเดียวกัน
@@ -53,7 +76,7 @@
 
       <!-- แถบค้นหาและตัวกรอง -->
       <div class="mt-4 flex flex-col sm:flex-row gap-2">
-        <input type="text" id="searchInput" onkeyup="renderItems()" placeholder="ค้นหาชื่อสิ่งของ รายละเอียด สถานที่ หรือชื่อผู้แจ้ง..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <input type="text" id="searchInput" onkeyup="renderItems()" placeholder="ค้นหาชื่อสิ่งของ รายละเอียด สถานที่ หรือชื่อผู้แจ้ง..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
         <select id="filterType" onchange="renderItems()" class="px-4 py-2 border border-gray-300 rounded-lg bg-white font-medium">
           <option value="OPEN_ALL">📋 รายการปัจจุบันทั้งหมด (ยังไม่ปิดงาน)</option>
           <option value="FOUND">📦 ของรอเจ้าของ (เก็บได้)</option>
@@ -66,11 +89,11 @@
 
   <!-- พื้นที่แสดงรายการสิ่งของ -->
   <main class="max-w-5xl mx-auto px-4 py-8">
-    <div id="sectionHeader" class="mb-4 flex items-center justify-between">
-      <h2 id="sectionTitle" class="text-lg font-semibold text-gray-700">📋 รายการที่กำลังดำเนินการ</h2>
-      <span id="itemCount" class="text-sm text-gray-500"></span>
+    <div id="sectionHeader" class="mb-4 flex items-center justify-between bg-white/80 backdrop-blur-xs px-4 py-2.5 rounded-xl shadow-xs border border-white">
+      <h2 id="sectionTitle" class="text-lg font-semibold text-gray-800">📋 รายการที่กำลังดำเนินการ</h2>
+      <span id="itemCount" class="text-sm font-medium text-gray-600"></span>
     </div>
-    <div id="loading" class="text-center py-10 text-gray-500">กำลังโหลดข้อมูลล่าสุด...</div>
+    <div id="loading" class="text-center py-10 text-gray-700 font-medium">กำลังโหลดข้อมูลล่าสุด...</div>
     <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
   </main>
 
@@ -232,7 +255,6 @@
     let allItems = [];
     let isAdmin = sessionStorage.getItem('avt_is_admin') === 'true';
 
-    // สลับช่องอัปโหลดรูปตอนแจ้งเรื่อง
     window.toggleImageInput = () => {
       const selectedOption = document.querySelector('input[name="imageOption"]:checked').value;
       const uploadContainer = document.getElementById('imageUploadContainer');
@@ -248,7 +270,6 @@
       }
     };
 
-    // สลับช่องอัปโหลดรูปหลักฐานตอน Admin ปิดงาน
     window.toggleResolveImageInput = () => {
       const selectedOption = document.querySelector('input[name="resolveImageOption"]:checked').value;
       const uploadContainer = document.getElementById('resolveImageUploadContainer');
@@ -368,7 +389,7 @@
       itemCount.innerText = `พบ ${filtered.length} รายการ`;
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 bg-white rounded-2xl border border-dashed border-gray-300">ไม่มีรายการในหมวดนี้</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-500 bg-white/90 backdrop-blur-xs rounded-2xl border border-white shadow-sm">ไม่มีรายการในหมวดนี้</div>`;
         return;
       }
 
@@ -420,7 +441,7 @@
         }
 
         return `
-          <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 flex flex-col">
+          <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-white/80 flex flex-col transition hover:shadow-lg">
             <div class="relative h-48 bg-gray-200">
               ${imageSectionHTML}
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold shadow-sm pointer-events-none ${badgeColor}">
@@ -463,7 +484,6 @@
       }).join('');
     };
 
-    // บันทึกโพสต์ใหม่
     document.getElementById('postForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById('submitBtn');
@@ -504,7 +524,6 @@
       }
     });
 
-    // บันทึกปิดงาน + รูปหลักฐาน (ถ้ามี)
     document.getElementById('resolveForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!isAdmin) return;
