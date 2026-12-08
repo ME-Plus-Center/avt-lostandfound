@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVT Lost and Found Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f3f4f6; }
+  </style>
+</head>
+<body class="text-gray-800">
+
+  <!-- แถบสถานะบนสุด (สำหรับเข้าโหมด Admin) -->
+  <div class="bg-indigo-950 text-indigo-100 text-xs py-1.5 px-4">
+    <div class="max-w-5xl mx-auto flex justify-between items-center">
+      <span>ระบบแจ้งของหายและเก็บได้ภายในองค์กร</span>
+      <div id="adminControls">
+        <button onclick="openAdminLogin()" class="hover:text-white underline flex items-center gap-1">
+          🔒 เข้าสู่ระบบ Admin (สำหรับเจ้าหน้าที่จุดบริการ)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ส่วนหัวเว็บ + ป้ายประกาศจุดบริการ + ปุ่มหลัก 2 ปุ่ม -->
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-indigo-900">🏢 AVT Lost and Found Center</h1>
+          <p class="text-sm text-gray-500">อัปเดตข้อมูลแบบเรียลไทม์สำหรับพนักงานภายในองค์กร</p>
+        </div>
+        
+        <div class="flex gap-3">
+          <button onclick="openModal('LOST')" class="flex-1 md:flex-none bg-rose-500 hover:bg-rose-600 text-white font-semibold px-5 py-3 rounded-xl shadow transition flex items-center justify-center gap-2">
+            <span>🔍</span> ฉันทำของหาย
+          </button>
+          <button onclick="openModal('FOUND')" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-3 rounded-xl shadow transition flex items-center justify-center gap-2">
+            <span>📦</span> ฉันเก็บของได้
+          </button>
+        </div>
+      </div>
+
+      <!-- ป้ายประกาศตำแหน่งจุดบริการตามที่กำหนด -->
+      <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl flex items-start gap-3">
+        <span class="text-xl mt-0.5">📍</span>
+        <p class="text-sm text-amber-950 leading-relaxed">
+          <strong>จุดบริการกลาง:</strong> Lost & Found Center ตั้งอยู่ที่ <strong>ตึก CBV-ชั้น 2 Office TME-MTP1</strong> หากของหายและมีผู้พบเจอแล้ว ขอให้ท่านนำของมาไว้ที่จุดบริการนี้ และเจ้าของสามารถมารับได้ที่จุดนี้เช่นเดียวกัน
+        </p>
+      </div>
+
+      <!-- แถบค้นหาและตัวกรอง -->
+      <div class="mt-4 flex flex-col sm:flex-row gap-2">
+        <input type="text" id="searchInput" onkeyup="renderItems()" placeholder="ค้นหาชื่อสิ่งของ สถานที่ หรือชื่อผู้รับ..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <select id="filterType" onchange="renderItems()" class="px-4 py-2 border border-gray-300 rounded-lg bg-white font-medium">
+          <option value="OPEN_ALL">📋 รายการปัจจุบันทั้งหมด (ยังไม่ปิดงาน)</option>
+          <option value="FOUND">📦 ของรอเจ้าของ (เก็บได้)</option>
+          <option value="LOST">🔍 กำลังตามหา (ของหาย)</option>
+          <option value="HISTORY">✅ ประวัติส่งคืนสำเร็จแล้ว</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <!-- พื้นที่แสดงรายการสิ่งของ -->
+  <main class="max-w-5xl mx-auto px-4 py-8">
+    <div id="sectionHeader" class="mb-4 flex items-center justify-between">
+      <h2 id="sectionTitle" class="text-lg font-semibold text-gray-700">📋 รายการที่กำลังดำเนินการ</h2>
+      <span id="itemCount" class="text-sm text-gray-500"></span>
+    </div>
+    <div id="loading" class="text-center py-10 text-gray-500">กำลังโหลดข้อมูลล่าสุด...</div>
+    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
+  </main>
+
+  <!-- Pop-up 1: ฟอร์มแจ้งของหาย / เก็บได้ (สำหรับทุกคน) -->
+  <div id="postModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 id="modalTitle" class="text-xl font-bold">แจ้งข้อมูล</h2>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+      </div>
+
+      <form id="postForm" class="space-y-4">
+        <input type="hidden" id="postType">
+        
+        <div>
+          <label class="block text-sm font-medium mb-1">รูปภาพสิ่งของ *</label>
+          <input type="file" id="itemImage" accept="image/*" required class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">ชื่อสิ่งของ / ลักษณะเด่น *</label>
+          <input type="text" id="itemTitle" required placeholder="เช่น กระเป๋าสตางค์สีดำ, สายชาร์จ iPhone" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">สถานที่ (หายที่ไหน / เจอที่ไหน) *</label>
+          <input type="text" id="itemLocation" required placeholder="เช่น ห้องประชุม 2 ชั้น 3 (นำส่งที่ CBV ชั้น 2 แล้ว)" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">ชื่อผู้แจ้ง & ช่องทางติดต่อ (เบอร์โทร / ชื่อใน Teams) *</label>
+          <input type="text" id="itemContact" required placeholder="เช่น สมชาย (บัญชี) โทร 081-xxx-xxxx" class="w-full px-3 py-2 border rounded-lg">
+        </div>
+
+        <button type="submit" id="submitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition">
+          โพสต์ประกาศทันที
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pop-up 2: ฟอร์มบันทึกชื่อผู้รับของเมื่อ Admin กดปิดงาน -->
+  <div id="resolveModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-emerald-800">✅ บันทึกการส่งมอบ (Admin)</h2>
+        <button onclick="closeResolveModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+      </div>
+
+      <form id="resolveForm" class="space-y-4">
+        <input type="hidden" id="resolveItemId">
+        <p class="text-sm text-gray-600">รายการนี้จะถูกย้ายไปเก็บใน <strong>"ประวัติส่งคืนสำเร็จแล้ว"</strong> กรุณาระบุข้อมูลผู้รับของเพื่อใช้อ้างอิง:</p>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">ชื่อ-นามสกุล และแผนกของผู้ที่มารับของคืน *</label>
+          <input type="text" id="receiverInfo" required placeholder="เช่น คุณสมหญิง (ฝ่ายบุคคล) รับคืนที่ CBV ชั้น 2" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeResolveModal()" class="flex-1 py-2.5 border border-gray-300 rounded-xl text-gray-600 hover:bg-gray-50 font-medium">
+            ยกเลิก
+          </button>
+          <button type="submit" id="confirmResolveBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl transition">
+            ยืนยันปิดงาน
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pop-up 3: หน้าต่างใส่รหัสผ่าน Admin -->
+  <div id="adminLoginModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-lg font-bold text-indigo-950">🔒 เข้าสู่ระบบ Admin</h2>
+        <button onclick="closeAdminLogin()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+      </div>
+
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">รหัสผ่านเจ้าหน้าที่จุดบริการ</label>
+          <input type="password" id="adminPasswordInput" required placeholder="กรอกรหัสผ่าน Admin..." class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full bg-indigo-900 hover:bg-indigo-800 text-white font-semibold py-2.5 rounded-xl transition">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- เชื่อมต่อ Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, doc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. ตั้งค่ารหัสผ่าน Admin ตรงนี้ (สามารถเปลี่ยนเป็นรหัสที่ต้องการได้เลย)
+    // =========================================================================
+    const ADMIN_PASSWORD = "admin1234";
+
+    // =========================================================================
+    // 2. TODO: นำ firebaseConfig ของคุณมาวางทับตรงนี้
+    // =========================================================================
+    const firebaseConfig = {
+apiKey: "AIzaSyA4K-IUEyl-STYccmhtOnsC7PSgQVAmXgs",
+  authDomain: "avt-lost-and-found-center.firebaseapp.com",
+  projectId: "avt-lost-and-found-center",
+  storageBucket: "avt-lost-and-found-center.firebasestorage.app",
+  messagingSenderId: "471334504024",
+  appId: "1:471334504024:web:5dcdf2473d75d515beac2d",
+  measurementId: "G-MFW9XF1ZPZ"
+};
+    // =========================================================================
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let allItems = [];
+    // เช็กว่าเครื่องนี้ล็อกอิน Admin ค้างไว้อยู่หรือไม่
+    let isAdmin = sessionStorage.getItem('avt_is_admin') === 'true';
+
+    function updateAdminUI() {
+      const adminControls = document.getElementById('adminControls');
+      if (isAdmin) {
+        adminControls.innerHTML = `
+          <div class="flex items-center gap-3">
+            <span class="bg-emerald-500 text-white px-2 py-0.5 rounded font-semibold">🔓 โหมด Admin (CBV ชั้น 2)</span>
+            <button onclick="logoutAdmin()" class="hover:text-white underline">ออกจากระบบ</button>
+          </div>
+        `;
+      } else {
+        adminControls.innerHTML = `
+          <button onclick="openAdminLogin()" class="hover:text-white underline flex items-center gap-1">
+            🔒 เข้าสู่ระบบ Admin (สำหรับเจ้าหน้าที่จุดบริการ)
+          </button>
+        `;
+      }
+      renderItems();
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const MAX_WIDTH = 600;
+            const scaleSize = MAX_WIDTH / img.width;
+            canvas.width = img.width > MAX_WIDTH ? MAX_WIDTH : img.width;
+            canvas.height = img.width > MAX_WIDTH ? img.height * scaleSize : img.height;
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.7));
+          };
+          img.onerror = (err) => reject(err);
+        };
+      });
+    }
+
+    // ดึงข้อมูลแบบ Real-time
+    const q = query(collection(db, "lost_found_items"), orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      document.getElementById('loading').style.display = 'none';
+      allItems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderItems();
+    });
+
+    // วาดการ์ดลงหน้าเว็บ
+    window.renderItems = () => {
+      const grid = document.getElementById('itemsGrid');
+      const searchText = document.getElementById('searchInput').value.toLowerCase();
+      const filterType = document.getElementById('filterType').value;
+      const sectionTitle = document.getElementById('sectionTitle');
+      const itemCount = document.getElementById('itemCount');
+
+      if (filterType === 'HISTORY') {
+        sectionTitle.innerText = '✅ ประวัติการส่งคืนสำเร็จแล้ว';
+      } else if (filterType === 'FOUND') {
+        sectionTitle.innerText = '📦 รายการของเก็บได้ (รอเจ้าของ)';
+      } else if (filterType === 'LOST') {
+        sectionTitle.innerText = '🔍 รายการของหาย (กำลังตามหา)';
+      } else {
+        sectionTitle.innerText = '📋 รายการปัจจุบันทั้งหมด (ยังไม่ปิดงาน)';
+      }
+
+      const filtered = allItems.filter(item => {
+        const isResolved = item.status === 'RESOLVED';
+        if (filterType === 'HISTORY') {
+          if (!isResolved) return false;
+        } else {
+          if (isResolved) return false;
+          if (filterType !== 'OPEN_ALL' && item.type !== filterType) return false;
+        }
+
+        const receiverText = (item.receiverInfo || '').toLowerCase();
+        return item.title.toLowerCase().includes(searchText) || 
+               item.location.toLowerCase().includes(searchText) ||
+               receiverText.includes(searchText);
+      });
+
+      itemCount.innerText = `พบ ${filtered.length} รายการ`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-gray-400 bg-white rounded-2xl border border-dashed border-gray-300">ไม่มีรายการในหมวดนี้</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const isFound = item.type === 'FOUND';
+        const isResolved = item.status === 'RESOLVED';
+        const badgeColor = isFound ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+        const badgeText = isFound ? '📦 รอเจ้าของ (เก็บได้)' : '🔍 ตามหาของ (ของหาย)';
+
+        let resolvedDateText = '';
+        if (item.resolvedAt && item.resolvedAt.toDate) {
+          resolvedDateText = item.resolvedAt.toDate().toLocaleDateString('th-TH', {
+            day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+        }
+
+        // สร้างปุ่มจัดการเฉพาะเมื่ออยู่ในโหมด Admin เท่านั้น
+        let adminButtonsHTML = '';
+        if (isAdmin) {
+          adminButtonsHTML = `
+            <div class="mt-4 pt-3 border-t border-gray-100 flex gap-2">
+              ${!isResolved ? `
+                <button onclick="openResolveModal('${item.id}')" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+                  ✔️ ปิดงาน (ส่งมอบแล้ว)
+                </button>
+              ` : ''}
+              <button onclick="deleteItem('${item.id}', '${item.title.replace(/'/g, "\\'")}')" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition" title="ลบโพสต์นี้">
+                🗑️ ลบ
+              </button>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm overflow-hidden border border-gray-100 flex flex-col">
+            <div class="relative h-48 bg-gray-200">
+              <img src="${item.imageUrl}" alt="${item.title}" class="w-full h-full object-cover ${isResolved ? 'grayscale-[30%]' : ''}">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-semibold ${badgeColor}">
+                ${badgeText}
+              </span>
+              ${isResolved ? '<div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center"><span class="bg-emerald-600 text-white px-4 py-1.5 rounded-full font-bold text-sm shadow">✅ ส่งคืนสำเร็จแล้ว</span></div>' : ''}
+            </div>
+            
+            <div class="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-lg text-gray-900 mb-1">${item.title}</h3>
+                <p class="text-sm text-gray-600 mb-2">📍 <strong>สถานที่:</strong> ${item.location}</p>
+                <p class="text-sm text-indigo-700 bg-indigo-50 p-2 rounded-lg">📞 <strong>ผู้แจ้ง:</strong> ${item.contact}</p>
+                
+                ${isResolved ? `
+                  <div class="mt-3 p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-sm text-emerald-900">
+                    <p>🤝 <strong>ผู้รับคืน:</strong> ${item.receiverInfo || 'ไม่ระบุ'}</p>
+                    ${resolvedDateText ? `<p class="text-xs text-emerald-700 mt-0.5">🕒 เมื่อ: ${resolvedDateText} น.</p>` : ''}
+                  </div>
+                ` : ''}
+              </div>
+
+              ${adminButtonsHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // บันทึกโพสต์ใหม่ (ทุกคนทำได้)
+    document.getElementById('postForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'กำลังบันทึกข้อมูล...';
+
+      try {
+        const file = document.getElementById('itemImage').files[0];
+        const compressedImageBase64 = await compressImage(file);
+
+        await addDoc(collection(db, "lost_found_items"), {
+          type: document.getElementById('postType').value,
+          title: document.getElementById('itemTitle').value,
+          location: document.getElementById('itemLocation').value,
+          contact: document.getElementById('itemContact').value,
+          imageUrl: compressedImageBase64,
+          status: 'OPEN',
+          createdAt: serverTimestamp()
+        });
+
+        closeModal();
+        document.getElementById('postForm').reset();
+      } catch (error) {
+        alert('เกิดข้อผิดพลาด: ' + error.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'โพสต์ประกาศทันที';
+      }
+    });
+
+    // Admin กดปิดงานและบันทึกผู้รับ
+    document.getElementById('resolveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+
+      const btn = document.getElementById('confirmResolveBtn');
+      btn.disabled = true;
+      btn.innerText = 'กำลังบันทึก...';
+
+      try {
+        const id = document.getElementById('resolveItemId').value;
+        const receiverInfo = document.getElementById('receiverInfo').value;
+
+        await updateDoc(doc(db, "lost_found_items", id), {
+          status: 'RESOLVED',
+          receiverInfo: receiverInfo,
+          resolvedAt: serverTimestamp()
+        });
+
+        closeResolveModal();
+        document.getElementById('resolveForm').reset();
+      } catch (error) {
+        alert('เกิดข้อผิดพลาด: ' + error.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'ยืนยันปิดงาน';
+      }
+    });
+
+    // Admin กดลบโพสต์
+    window.deleteItem = async (id, title) => {
+      if (!isAdmin) return;
+      if (confirm(`⚠️ ยืนยันการลบรายการ "${title}" ออกจากระบบถาวรใช่ไหมครับ?`)) {
+        try {
+          await deleteDoc(doc(db, "lost_found_items", id));
+        } catch (error) {
+          alert('ลบข้อมูลไม่สำเร็จ (อย่าลืมเปิดสิทธิ์ delete ใน Firebase Rules นะครับ): ' + error.message);
+        }
+      }
+    };
+
+    // ระบบ Login / Logout Admin
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputPass = document.getElementById('adminPasswordInput').value;
+      if (inputPass === ADMIN_PASSWORD) {
+        isAdmin = true;
+        sessionStorage.setItem('avt_is_admin', 'true');
+        closeAdminLogin();
+        document.getElementById('adminLoginForm').reset();
+        updateAdminUI();
+      } else {
+        alert('❌ รหัสผ่านไม่ถูกต้องครับ');
+      }
+    });
+
+    window.logoutAdmin = () => {
+      isAdmin = false;
+      sessionStorage.removeItem('avt_is_admin');
+      updateAdminUI();
+    };
+
+    // ควบคุม Pop-up ต่างๆ
+    window.openModal = (type) => {
+      document.getElementById('postType').value = type;
+      document.getElementById('modalTitle').innerText = type === 'FOUND' ? '📦 แจ้งเก็บของได้ (ตามหาเจ้าของ)' : '🔍 แจ้งทำของหาย (ตามหาของ)';
+      document.getElementById('postModal').classList.remove('hidden');
+      document.getElementById('postModal').classList.add('flex');
+    };
+    window.closeModal = () => {
+      document.getElementById('postModal').classList.add('hidden');
+      document.getElementById('postModal').classList.remove('flex');
+    };
+
+    window.openResolveModal = (id) => {
+      document.getElementById('resolveItemId').value = id;
+      document.getElementById('resolveModal').classList.remove('hidden');
+      document.getElementById('resolveModal').classList.add('flex');
+    };
+    window.closeResolveModal = () => {
+      document.getElementById('resolveModal').classList.add('hidden');
+      document.getElementById('resolveModal').classList.remove('flex');
+    };
+
+    window.openAdminLogin = () => {
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+      document.getElementById('adminLoginModal').classList.add('flex');
+    };
+    window.closeAdminLogin = () => {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+      document.getElementById('adminLoginModal').classList.remove('flex');
+    };
+
+    // โหลดสถานะปุ่ม Admin ตอนเปิดเว็บ
+    updateAdminUI();
+  </script>
+</body>
+</html>
