@@ -9,7 +9,6 @@
   <style>
     body {
       font-family: 'Prompt', sans-serif;
-      /* พื้นหลังสีเงินเมทัลลิกเงาๆ + ลายเส้นโลหะปัดเงา (Brushed Silver Metallic) */
       background-color: #d8dce3;
       background-image: 
         repeating-linear-gradient(
@@ -67,11 +66,19 @@
       </div>
 
       <!-- ป้ายประกาศตำแหน่งจุดบริการ -->
-      <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-xl flex items-start gap-3 shadow-xs">
+      <div class="mt-4 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl flex items-start gap-3 shadow-xs">
         <span class="text-xl mt-0.5">📍</span>
-        <p class="text-sm text-amber-950 leading-relaxed">
-          <strong>จุดบริการกลาง:</strong> Lost & Found Center ตั้งอยู่ที่ <strong>ตึก CBV-ชั้น 2 Office TME-MTP1</strong> สำหรับผู้ที่ทำของหายหรือหากท่านเก็บของได้ ขอให้ท่านนำของมาไว้ที่จุดบริการนี้ และเจ้าของสามารถมารับได้ที่จุดนี้เช่นเดียวกัน
-        </p>
+        <div class="text-sm text-amber-950 space-y-1.5 leading-relaxed">
+          <p>
+            <strong>จุดบริการกลาง:</strong> Lost & Found Center ตั้งอยู่ที่ <strong>ตึก CBV-ชั้น 2 Office TME-MTP1</strong>
+          </p>
+          <p>
+            สำหรับผู้ที่ทำของหายหรือหากท่านเก็บของได้ ขอให้ท่านนำของมาไว้ที่จุดบริการนี้ และเจ้าของสามารถมารับได้ที่จุดนี้เช่นเดียวกัน
+          </p>
+          <p class="pt-1 text-amber-900 border-t border-amber-200/80">
+            📞 <strong>ติดต่อแอดมิน Lost & Found :</strong> Meena / TME / 2580 &nbsp;|&nbsp; ✉️ <strong>Email :</strong> <a href="mailto:meena.khon@agc.com" class="underline hover:text-indigo-700 font-medium">meena.khon@agc.com</a>
+          </p>
+        </div>
       </div>
 
       <!-- แถบค้นหาและตัวกรอง -->
@@ -97,7 +104,7 @@
     <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6"></div>
   </main>
 
-  <!-- Pop-up 1: ฟอร์มแจ้งของหาย / เก็บได้ -->
+  <!-- Pop-up 1: ฟอร์มแจ้งของหาย / เก็บได้ (ซ่อนช่องสถานที่เมื่อแจ้งของหาย) -->
   <div id="postModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4">
@@ -136,8 +143,9 @@
           <textarea id="itemDescription" rows="2" placeholder="เช่น แขนยาว มีโลโก้เล็กๆ ตรงอกซ้าย หรือจุดสังเกตอื่นๆ..." class="w-full px-3 py-2 border rounded-lg text-sm"></textarea>
         </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-1">สถานที่ (หายที่ไหน / เจอที่ไหน) *</label>
+        <!-- ช่องสถานที่ (แสดงเฉพาะตอนแจ้งเก็บของได้ FOUND) -->
+        <div id="locationContainer">
+          <label class="block text-sm font-medium mb-1">สถานที่ที่เก็บได้ *</label>
           <input type="text" id="itemLocation" required placeholder="เช่น ห้องประชุม 2 ชั้น 3 (นำส่งที่ CBV ชั้น 2 แล้ว)" class="w-full px-3 py-2 border rounded-lg text-sm">
         </div>
 
@@ -176,7 +184,6 @@
           <input type="text" id="receiverInfo" required placeholder="เช่น คุณสมหญิง (ฝ่ายบุคคล) รับคืนที่ CBV ชั้น 2" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
         </div>
 
-        <!-- ตัวเลือกแนบรูปภาพหลักฐานการส่งมอบ -->
         <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 space-y-2">
           <label class="block text-sm font-medium text-emerald-950">หลักฐานรูปภาพการส่งมอบ</label>
           <div class="flex flex-col gap-1.5 text-sm text-gray-700">
@@ -376,12 +383,13 @@
         }
 
         const descText = (item.description || '').toLowerCase();
+        const locText = (item.location || '').toLowerCase();
         const reporterText = (item.reporterName || item.contact || '').toLowerCase();
         const receiverText = (item.receiverInfo || '').toLowerCase();
 
         return item.title.toLowerCase().includes(searchText) || 
                descText.includes(searchText) ||
-               item.location.toLowerCase().includes(searchText) ||
+               locText.includes(searchText) ||
                reporterText.includes(searchText) ||
                receiverText.includes(searchText);
       });
@@ -459,7 +467,8 @@
 
                 ${item.description ? `<p class="text-xs text-gray-500 mb-2.5 leading-relaxed">${item.description}</p>` : '<div class="mb-2"></div>'}
 
-                <p class="text-sm text-gray-700 mb-2.5">📍 <strong>สถานที่:</strong> ${item.location}</p>
+                <!-- แสดงสถานที่เฉพาะรายการที่เก็บได้ (FOUND) และมีข้อมูลสถานที่ -->
+                ${isFound && item.location ? `<p class="text-sm text-gray-700 mb-2.5">📍 <strong>สถานที่เก็บได้:</strong> ${item.location}</p>` : ''}
                 
                 ${contactBlockHTML}
                 
@@ -491,6 +500,7 @@
       submitBtn.innerText = 'กำลังบันทึกข้อมูล...';
 
       try {
+        const postType = document.getElementById('postType').value;
         const selectedOption = document.querySelector('input[name="imageOption"]:checked').value;
         let finalImageUrl = "";
 
@@ -502,10 +512,11 @@
         }
 
         await addDoc(collection(db, "lost_found_items"), {
-          type: document.getElementById('postType').value,
+          type: postType,
           title: document.getElementById('itemTitle').value,
           description: document.getElementById('itemDescription').value,
-          location: document.getElementById('itemLocation').value,
+          // บันทึกสถานที่เฉพาะตอนเก็บของได้ (FOUND)
+          location: postType === 'FOUND' ? document.getElementById('itemLocation').value : "",
           reporterName: document.getElementById('reporterName').value,
           reporterPhone: document.getElementById('reporterPhone').value,
           imageUrl: finalImageUrl,
@@ -597,6 +608,19 @@
     window.openModal = (type) => {
       document.getElementById('postType').value = type;
       document.getElementById('modalTitle').innerText = type === 'FOUND' ? '📦 แจ้งเก็บของได้ (ตามหาเจ้าของ)' : '🔍 แจ้งทำของหาย (ตามหาของ)';
+      
+      // ซ่อน/แสดงช่องกรอกสถานที่ตามประเภท (LOST = ซ่อน, FOUND = แสดง)
+      const locationContainer = document.getElementById('locationContainer');
+      const locationInput = document.getElementById('itemLocation');
+      if (type === 'LOST') {
+        locationContainer.classList.add('hidden');
+        locationInput.required = false;
+        locationInput.value = '';
+      } else {
+        locationContainer.classList.remove('hidden');
+        locationInput.required = true;
+      }
+
       document.getElementById('postModal').classList.remove('hidden');
       document.getElementById('postModal').classList.add('flex');
     };
